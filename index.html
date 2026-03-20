@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mandarin Text Viewer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 24px;
+      background: #f7f7f7;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      font-size: 20px;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 12px;
+      padding: 10px 18px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #output {
+      margin-top: 20px;
+      padding: 16px;
+      background: white;
+      border: 1px solid #ddd;
+      font-size: 24px;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+
+  <textarea id="input" placeholder="Paste Mandarin text here..."></textarea>
+  <br />
+  <button id="processBtn">process</button>
+
+  <div id="output"></div>
+
+  <script>
+    const input = document.getElementById('input');
+    const processBtn = document.getElementById('processBtn');
+    const output = document.getElementById('output');
+
+    function getPointFromEvent(event) {
+      if (event.touches && event.touches.length > 0) {
+        return {
+          x: event.touches[0].clientX,
+          y: event.touches[0].clientY,
+        };
+      }
+
+      if (event.changedTouches && event.changedTouches.length > 0) {
+        return {
+          x: event.changedTouches[0].clientX,
+          y: event.changedTouches[0].clientY,
+        };
+      }
+
+      return {
+        x: event.clientX,
+        y: event.clientY,
+      };
+    }
+
+    function getCaretAtPoint(x, y) {
+      if (document.caretPositionFromPoint) {
+        const pos = document.caretPositionFromPoint(x, y);
+        if (!pos) return null;
+        return {
+          node: pos.offsetNode,
+          offset: pos.offset,
+        };
+      }
+
+      if (document.caretRangeFromPoint) {
+        const range = document.caretRangeFromPoint(x, y);
+        if (!range) return null;
+        return {
+          node: range.startContainer,
+          offset: range.startOffset,
+        };
+      }
+
+      return null;
+    }
+
+    function selectSingleCharacterFromPoint(x, y) {
+      const caret = getCaretAtPoint(x, y);
+      if (!caret) return;
+
+      const node = caret.node;
+      let offset = caret.offset;
+
+      if (!node || node.nodeType !== Node.TEXT_NODE) return;
+
+      const text = node.textContent || '';
+      if (!text.length) return;
+
+      if (offset >= text.length) {
+        offset = text.length - 1;
+      }
+
+      if (offset < 0) return;
+
+      const range = document.createRange();
+      range.setStart(node, offset);
+      range.setEnd(node, offset + 1);
+
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    function handleSelectionEvent(event) {
+      const point = getPointFromEvent(event);
+      selectSingleCharacterFromPoint(point.x, point.y);
+    }
+
+    processBtn.addEventListener('click', () => {
+      const text = input.value;
+      output.innerHTML = '';
+
+      const p = document.createElement('p');
+      p.textContent = text;
+      p.style.margin = '0';
+      p.addEventListener('click', handleSelectionEvent);
+      p.addEventListener('touchstart', handleSelectionEvent, { passive: true });
+
+      output.appendChild(p);
+    });
+  </script>
+
+</body>
+</html>
