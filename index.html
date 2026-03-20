@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="description" content="Mandarin reading text" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mandarin Text Viewer</title>
@@ -19,12 +20,6 @@
       box-sizing: border-box;
     }
 
-    button {
-      margin-top: 12px;
-      padding: 10px 18px;
-      font-size: 16px;
-      cursor: pointer;
-    }
 
     #output {
       margin-top: 20px;
@@ -39,14 +34,11 @@
 <body>
 
   <textarea id="input" placeholder="Paste Mandarin text here..."></textarea>
-  <br />
-  <button id="processBtn">process</button>
 
-  <div id="output"></div>
+  <article id="output" role="main"></article>
 
   <script>
     const input = document.getElementById('input');
-    const processBtn = document.getElementById('processBtn');
     const output = document.getElementById('output');
 
     function getPointFromEvent(event) {
@@ -124,17 +116,44 @@
       selectSingleCharacterFromPoint(point.x, point.y);
     }
 
-    processBtn.addEventListener('click', () => {
-      const text = input.value;
+    function renderText(text) {
       output.innerHTML = '';
 
       const p = document.createElement('p');
+      p.setAttribute('lang', 'zh-CN');
       p.textContent = text;
       p.style.margin = '0';
       p.addEventListener('click', handleSelectionEvent);
       p.addEventListener('touchstart', handleSelectionEvent, { passive: true });
 
       output.appendChild(p);
+    }
+
+    function finishPaste(text) {
+      renderText(text);
+      input.remove();
+    }
+
+    input.addEventListener('paste', (event) => {
+      event.preventDefault();
+
+      const pastedText = event.clipboardData
+        ? event.clipboardData.getData('text')
+        : '';
+
+      input.value = pastedText;
+      finishPaste(pastedText);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') {
+        return;
+      }
+
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        finishPaste(input.value);
+      }
     });
   </script>
 
